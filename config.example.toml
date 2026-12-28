@@ -1,0 +1,138 @@
+# Copy this file to the repository root as code-cleanup.config.toml and edit it.
+#
+# Every field is optional unless noted. The script fills the defaults shown in comments.
+
+# Prefix for the branch a run pushes.
+branchPrefix = "cleanup/"
+# Base branch for pull requests; detected from origin/HEAD when omitted.
+# baseBranch = "main"
+# Decisions the team wants kept: add a line after a pull request is refused for a reason that holds for the whole code.
+keep = []
+
+[tracker]
+# "github": uses the `gh` CLI and its REST API; the repository is detected from `gh repo view`.
+# "forgejo": uses the `fgj` CLI and its REST API; host and repository are detected from origin.
+# "local": writes ledger and drafts under stateDir; needs only git and Python.
+# "./path/to/adapter.py": a custom tracker module (see README.md).
+type = "github"
+# Label on the ledger, pull requests and proposals.
+label = "code-cleanup"
+# Title of the issue or file that holds the ledger.
+ledgerTitle = "Code cleanup ledger"
+# GitHub/Forgejo: "owner/name"; detected from origin when omitted.
+# repo = "owner/name"
+# Forgejo only: hostname; detected from origin when omitted.
+# host = "forgejo.example"
+# Forgejo only: logins whose comments are instructions; defaults to the owner and collaborators.
+# team = ["owner", "maintainer"]
+# Local only: directory for the ledger and drafts.
+# stateDir = ".code-cleanup"
+
+[limits]
+openPullRequests = 3 # stop while this many labelled pull requests are open
+openIssues = 2 # stop while this many labelled proposals are open
+busyDays = 14 # a pull request updated within this many days owns its files
+wideEveryDays = 28 # run architecture or docs-structure this often
+maxNotes = 50 # keep the latest notes in the ledger
+
+[schedule]
+docsWeekday = 5 # 0 = Sunday ... 6 = Saturday; other days run code
+wideModes = ["architecture", "docs-structure"]
+
+# Slices of files to read. `code` and `docs` are the two recurring modes.
+[modes.code]
+cap = 3000 # maximum size of one slice, in the unit named by size
+size = "lines" # "lines" or "words"
+include = ['\.(ts|tsx|js|mjs|go|py)$']
+exclude = ['(^|/)(vendor|dist|generated|node_modules)/', '\.(test|spec)\.']
+rescanUnchanged = false # true reads a directory again even when no file changed
+
+[modes.docs]
+cap = 3500
+size = "words"
+include = ['\.mdx?$']
+exclude = ['(^|/)(CHANGELOG|LICENSE)\.md$', '^\.']
+rescanUnchanged = true # a page goes stale when the code changes, not when the page does
+
+# Documentation facts and conventions. `root` resolves links that start with "/".
+[docs]
+root = "docs"
+# Only links with these prefixes are checked against files under root.
+rootLinkPrefixes = ['^/(user|map-building)/']
+# Pages to leave out of the broken-link check, as regex strings.
+ignore = []
+# Sources of truth checked before changing a statement. The agent reads them on demand.
+# [[docs.sources]]
+# name = "environment variables"
+# paths = ["src/config.ts"]
+# how = "names and defaults"
+#
+# [[docs.sources]]
+# name = "interface labels"
+# paths = ["src/i18n/en-US.ts"]
+# how = "copy the exact capitals"
+#
+# Notes and link conventions per docs area.
+# [[docs.sections]]
+# path = "docs"
+# notes = "GitHub: > [!NOTE]"
+# links = "relative"
+#
+# [[docs.sections]]
+# path = "docs/site"
+# notes = "site: :::info"
+# links = "/section/page"
+# generated = "run `make docs`"
+#
+# Readers used by the readability pass; one fresh context per reader when available.
+# [[docs.readers]]
+# name = "user"
+# paths = ["docs/user"]
+#
+# [[docs.readers]]
+# name = "developer"
+# paths = ["docs/developer", "AGENTS.md"]
+
+# Install command run only when a run needs it; omit when no install is needed.
+[install]
+command = "npm ci"
+when = "before code checks, docs generators or screenshots"
+
+# Checks run in parallel for the files a run changed. `{files}` is replaced with changed file paths.
+# [[checks]]
+# name = "typecheck"
+# include = ['\.tsx?$']
+# command = "npx tsc --noEmit"
+#
+# [[checks]]
+# name = "tests"
+# include = ['\.tsx?$']
+# command = "npx vitest related --run {files}"
+#
+# [[checks]]
+# name = "lint"
+# include = ['\.go$']
+# command = "golangci-lint run"
+# cwd = "backend"
+
+# Paths whose names or shapes other repositories, users or stored data depend on.
+# [[protectedPaths]]
+# pattern = "src/public-api/"
+# reason = "imported by external modules"
+#
+# [[protectedPaths]]
+# pattern = "proto/"
+# reason = "wire format"
+#
+# [[protectedPaths]]
+# pattern = "src/i18n/"
+# reason = "translation keys"
+
+# How to start the application and retake screenshots. Omit when there is no screenshot tooling.
+# [screenshots]
+# readme = "docs/screenshots/README.md"
+# start = "docker compose up -d app"
+# stop = "docker compose down"
+# ready = ["http://localhost:8080"]
+# browserEnv = "CHROME_PATH"
+
